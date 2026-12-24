@@ -3,7 +3,7 @@ import { defaults, fmt, showParam } from './experiment'
 import { hash, rng, shuffle } from './rng'
 
 export type Challenge =
-  | { type: 'choice'; id: string; kind: string; q: string; options: { text: string; why: string; right: boolean }[] }
+  | { type: 'choice'; id: string; kind: string; q: string; options: { text: string; why: string; right: boolean }[]; change?: { key: string; to: number } }
   | { type: 'identify'; id: string; q: string; parts: Concept['parts']; answer: number; why: string }
   | { type: 'order'; id: string; q: string; items: string[]; correct: string[]; why: string }
 
@@ -35,7 +35,7 @@ export function makePrediction(e: Experiment, seed: number): Challenge | null {
     const fact = `In the model, ${o.label.toLowerCase()} goes from ${fmt(a, o.digits)} to ${fmt(b, o.digits)}${unit}.`
     const label = ['It falls', 'It stays about the same', 'It rises']
     return {
-      type: 'choice', id: `predict:${e.id}:${p.key}:${o.key}`, kind: 'Prediction',
+      type: 'choice', id: `predict:${e.id}:${p.key}:${o.key}`, kind: 'Prediction', change: { key: p.key, to },
       q: `${e.title}: everything else is held fixed while “${p.label.toLowerCase()}” changes from ${showParam(e, p.key, p.def)} to ${showParam(e, p.key, to)}. What happens to ${o.label.toLowerCase()}?`,
       options: [2, 1, 0].map(k => ({
         text: label[k], right: k === dir + 1,

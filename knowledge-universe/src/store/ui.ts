@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { Challenge } from '@/engine/challenge'
 
 export type Quality = 'high' | 'low'
 interface Ui {
@@ -11,6 +12,10 @@ interface Ui {
   settings: boolean
   tutor: boolean
   hoverWorld: string | null
+  /** What the learner is looking at, so the tutor can answer in context. */
+  concept: string | null
+  challenge: Challenge | null
+  tour: number | null
   set(p: Partial<Ui>): void
 }
 
@@ -41,5 +46,8 @@ export const useUi = create<Ui>(set => ({
   settings: false,
   tutor: false,
   hoverWorld: null,
+  concept: null,
+  challenge: null,
+  tour: null,
   set: p => set(p),
 }))
