@@ -7,7 +7,7 @@ import type { Part } from '@/types'
 import { useUi } from '@/store/ui'
 import { ErrorBoundary } from '@/ui/ErrorBoundary'
 import { Icon } from '@/ui/Icon'
-import { Html, StageTime, type V3 } from './kit'
+import { AutoQuality, Html, StageTime, type V3 } from './kit'
 
 export const hasWebGL = (() => { let v: boolean | undefined; return () => (v ??= (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g } catch { return false } })()) })()
 
@@ -79,7 +79,7 @@ export function Stage({ children, distance = 8.2, elevate = 0.42, label, control
           <Canvas dpr={low ? 1 : [1, 1.75]} camera={{ fov: 42, near: 0.1, far: 120, position: [2, 4, 8] }} gl={{ antialias: true, powerPreference: 'high-performance' }}
             onCreated={({ gl }) => { gl.toneMappingExposure = 1.08; gl.domElement.addEventListener('webglcontextlost', e => { if (gl.domElement.isConnected) { e.preventDefault(); setLost(true) } }) }}>
             <StageTime.Provider value={time}>
-              <Clock time={time} /><Lights low={low} /><Rig distance={distance} focus={focus} api={api} elevate={elevate} />
+              <Clock time={time} /><AutoQuality /><Lights low={low} /><Rig distance={distance} focus={focus} api={api} elevate={elevate} />
               <Suspense fallback={<Pending set={setLoading} />}>{children}<Markers {...m} /></Suspense>
             </StageTime.Provider>
           </Canvas>

@@ -4,19 +4,19 @@ import { makePrediction, makeProblem, toChoice, type Challenge } from '@/engine/
 import { recommend } from '@/engine/learner'
 import { bestScore, masteryOf, nextStep } from '@/engine/mastery'
 import { rng } from '@/engine/rng'
-import { makeSearch, tokens } from '@/engine/search'
+import { makeSearch, stem, tokens } from '@/engine/search'
 import type { Concept } from '@/types'
 import type { TutorContext, TutorProvider, TutorReply } from './types'
 
 const search = makeSearch(CONCEPTS, WORLDS)
-const stem = (t: string) => (t.length > 4 ? t.replace(/(ations?|ings?|ed|es|s)$/, '') : t)
 interface Line { c: Concept; text: string; words: Set<string> }
 const LINES: Line[] = CONCEPTS.flatMap(c => {
-  const s = [...c.levels.flatMap(l => l.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [l]), c.example, c.open, ...c.myths.map(m => m[1]), ...c.parts.map(p => `${p[0]}: ${p[1]}`)]
+  const s = [...c.levels.flatMap(l => l.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [l]), c.example, c.open, ...c.myths.map(m => `A common mistake: “${m[0]}” In fact: ${m[1]}`), ...c.parts.map(p => `${p[0]}: ${p[1]}`)]
   return s.map(t => ({ c, text: t.trim(), words: new Set(tokens(t).map(stem)) }))
 })
 const DF = new Map<string, number>(); for (const l of LINES) for (const w of l.words) DF.set(w, (DF.get(w) ?? 0) + 1)
-const idf = (w: string) => Math.log(1 + LINES.length / (DF.get(w) ?? LINES.length))
+// A word the library never uses counts as the rarest of all, so off-topic questions find no match.
+const idf = (w: string) => Math.log(1 + LINES.length / (DF.get(w) ?? 0.5))
 
 /** Point towards the answer without stating it. */
 export function hintFor(ch: Challenge, c?: Concept): string {
@@ -32,10 +32,15 @@ export function lookUp(q: string, near?: string | null) {
   const qs = [...new Set(tokens(q).map(stem))], total = qs.reduce((s, w) => s + idf(w), 0)
   if (!qs.length) return []
   const titles = new Map(search(q, 6).map((h, i) => [h.concept.id, 1.2 - i * 0.2]))
-  return LINES.map(l => { const hit = qs.filter(w => l.words.has(w)), cover = hit.reduce((s, w) => s + idf(w), 0) / total; return { l, cover, score: cover * 3 + (cover ? (titles.get(l.c.id) ?? 0) + (l.c.id === near ? 0.35 : 0) : 0) } })
-    .filter(x => x.cover >= 0.34).sort((a, b) => b.score - a.score).slice(0, 3)
+  // How much of the question the whole concept covers, so one lucky sentence does not win.
+  const all = new Map<string, Set<string>>(); for (const l of LINES) { const w = all.get(l.c.id) ?? new Set<string>(); for (const x of l.words) w.add(x); all.set(l.c.id, w) }
+  const whole = new Map([...all].map(([id, ws]) => [id, qs.filter(w => ws.has(w)).reduce((s, w) => s + idf(w), 0) / total]))
+  return LINES.map(l => { const hit = qs.filter(w => l.words.has(w)), cover = hit.reduce((s, w) => s + idf(w), 0) / total; return { l, cover, score: cover * 3 + (whole.get(l.c.id) ?? 0) * 3 + (cover ? (titles.get(l.c.id) ?? 0) + (l.c.id === near ? 0.35 : 0) : 0) } })
+    .filter(x => x.cover >= 0.34 && (whole.get(x.l.c.id) ?? 0) >= 0.6).sort((a, b) => b.score - a.score).slice(0, 3)
 }
-const named = (q: string) => { const n = ' ' + tokens(q).join(' ') + ' '; return CONCEPTS.filter(c => { const t = tokens(c.title); return t.length && t.every(w => n.includes(` ${w} `) || n.includes(` ${stem(w)}`)) }) }
+/** A long title word that only one concept has, such as “photosynthesis”, is enough to name it. */
+const RARE = (w: string) => w.length > 6 && CONCEPTS.filter(c => tokens(c.title).includes(w)).length === 1
+const named = (q: string) => { const n = ' ' + tokens(q).join(' ') + ' '; return CONCEPTS.filter(c => { const t = tokens(c.title); const has = (w: string) => n.includes(` ${w} `) || n.includes(` ${stem(w)}`); return t.length && (t.every(has) || t.some(w => RARE(w) && has(w))) }) }
 let turn = 0
 
 export function answerLocally(q: string, ctx: TutorContext): TutorReply {

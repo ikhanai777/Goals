@@ -8,7 +8,7 @@ import { WORLDS, conceptOf, conceptsIn, neighbours, worldOf } from '@/content'
 import { masteryOf } from '@/engine/mastery'
 import { useProgress } from '@/store/progress'
 import { useUi } from '@/store/ui'
-import { Html, Ball, StageTime, Swarm, Wire, frac, rnd, type V3 } from '@/three/kit'
+import { AutoQuality, Html, Ball, StageTime, Swarm, Wire, frac, rnd, type V3 } from '@/three/kit'
 import type { WorldId } from '@/types'
 import { BRIDGES, RADIUS, nodePositions, spread, worldPosition } from './layout'
 import { Planet } from './Planet'
@@ -101,7 +101,7 @@ export function UniverseScene({ view, hover, setHover, onWorld, onConcept }: { v
   useFrame((_, dt) => { time.t += Math.min(dt, 0.05) * (calm ? 0.25 : 1) }, -1)
   return (
     <StageTime.Provider value={time}>
-      <Nebula /><Stars n={low ? 1300 : 3200} still={calm} /><Rig view={view} tall={tall} />
+      <AutoQuality /><Nebula /><Stars n={low ? 1300 : 3200} still={calm} /><Rig view={view} tall={tall} />
       <hemisphereLight args={['#c4d3ff', '#160f30', 0.9]} /><directionalLight position={[-6, 7, 7]} intensity={2.4} color="#fff1e0" />
       {/* The shared core all fields draw from */}
       <group position={[0, tall ? 0.2 : 0, tall ? -5 : 0]}><Glow color="#5f7dff" size={5.4} strength={0.42} /><Glow color="#ffe7c4" size={1.7} strength={0.95} />

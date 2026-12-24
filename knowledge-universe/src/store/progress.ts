@@ -53,6 +53,7 @@ const snapshot = (s: ProgressStore): Profile => ({
   version: 1, records: s.records, days: s.days, journeys: s.journeys, introSeen: s.introSeen, tourDone: s.tourDone, updated: s.updated,
 })
 
+const KEYS = ['records', 'days', 'journeys', 'introSeen', 'tourDone'] as const
 let stop: (() => void) | undefined
 /** Load a profile from a repository and keep saving to it. */
 export async function connectRepository(r: ProgressRepository = repo) {
@@ -60,6 +61,7 @@ export async function connectRepository(r: ProgressRepository = repo) {
   stop?.()
   const p = await r.load()
   useProgress.setState({ ...(p ?? emptyProfile()), ready: true })
-  stop = useProgress.subscribe((s, prev) => { if (s.updated !== prev.updated) void r.save(snapshot(s)) })
+  stop = useProgress.subscribe((s, prev) => { // Compare the data itself. Two changes in one millisecond share a timestamp.
+    if (KEYS.some(k => s[k] !== prev[k])) void r.save(snapshot(s)) })
 }
 export const storageUnavailable = () => repo instanceof LocalRepository && repo.unavailable

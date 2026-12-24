@@ -3,7 +3,7 @@ import type { Concept, World } from '@/types'
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ')
 const STOP = new Set('a an the of and or to in is are do does how what why when with for on it its about me my i can you explain tell work works'.split(' '))
 export const tokens = (s: string) => norm(s).split(/\s+/).filter(t => t && !STOP.has(t))
-const stem = (t: string) => t.length > 4 ? t.replace(/(ations?|ings?|ed|es|s)$/, '') : t
+export const stem = (t: string) => t.length > 4 ? t.replace(/(ier|iest|ies)$/, 'y').replace(/(ations?|ings?|ed|es|s)$/, '') : t
 
 function within1(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1 || a.length < 4) return false

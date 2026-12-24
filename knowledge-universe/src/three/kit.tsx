@@ -148,6 +148,18 @@ export function Sheet({ f, size = 6, seg = 48, lo, hi, wire, live = true, o = 1,
 /** DOM attached to a 3D point. A fixed container matters: by default it changes while the canvas starts up, and React then empties the first label. */
 export function Html(p: ComponentProps<typeof DreiHtml>) { const gl = useThree(s => s.gl), portal = useMemo(() => ({ current: gl.domElement.parentNode as HTMLElement }), [gl]); return <DreiHtml portal={portal} {...p} /> }
 
+/** Drops to light graphics when frames stay slow, unless the person chose a quality themselves. */
+export function AutoQuality() {
+  const m = useRef({ slow: 0, n: 0 })
+  useFrame((_, dt) => {
+    const u = useUi.getState(), q = m.current; if (u.quality === 'low' || u.qualityLocked || document.hidden) return
+    if (++q.n < 30) return // ignore loading and shader compilation
+    q.slow = Math.max(0, q.slow + (dt > 1 / 26 ? Math.min(dt, 0.25) : -dt * 1.5))
+    if (q.slow > 2.5) u.set({ quality: 'low' })
+  })
+  return null
+}
+
 export const TAU = Math.PI * 2
 export const frac = (x: number) => x - Math.floor(x)
 /** Repeatable pseudo-random number in [0, 1) for an index, for stable particle layouts. */

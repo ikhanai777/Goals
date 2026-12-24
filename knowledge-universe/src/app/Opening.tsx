@@ -21,6 +21,7 @@ export function Opening({ flat }: { flat?: boolean }) {
   useEffect(() => { if (!intro) return; if (k >= LINES.length) { done(); return } const t = setTimeout(() => setK(k + 1), calm ? 3200 : 2700); return () => clearTimeout(t) }, [intro, k])
   const close = () => { set({ tour: null }); p.setFlag('tourDone', true) }
   useEffect(() => { if (tour === null && !p.tourDone && p.introSeen && p.ready && !Object.keys(p.records).length && at === '/') set({ tour: 0 }) }, [p.ready])
+  useEffect(() => { if (tour !== null && tour < 2 && at.startsWith('/world/')) set({ tour: 2 }) }, [at, tour])
   if (intro) return (
     <div className="absolute inset-0 z-50 flex flex-col items-center justify-end px-6 pb-[16svh] text-center" role="dialog" aria-label="Opening">
       <AnimatePresence mode="wait">{k < LINES.length && <motion.p key={k} className="display max-w-2xl text-[1.7rem] text-balance md:text-[2.5rem]" initial={{ opacity: 0, y: calm ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>{LINES[k]}</motion.p>}</AnimatePresence>
