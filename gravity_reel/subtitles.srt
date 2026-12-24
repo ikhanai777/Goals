@@ -1,0 +1,123 @@
+1
+00:00:00,260 --> 00:00:01,640
+Imagine waking up tomorrow...
+
+2
+00:00:01,640 --> 00:00:02,600
+and discovering
+
+3
+00:00:02,600 --> 00:00:04,660
+Earth's gravity has doubled.
+
+4
+00:00:05,110 --> 00:00:05,930
+Gravity would jump
+
+5
+00:00:05,930 --> 00:00:09,070
+from 9.81 to 19.62
+
+6
+00:00:09,070 --> 00:00:10,890
+metres per second squared.
+
+7
+00:00:11,160 --> 00:00:12,700
+Your body wouldn't gain mass,
+
+8
+00:00:12,780 --> 00:00:14,100
+but your weight would double.
+
+9
+00:00:14,400 --> 00:00:15,880
+Even jumping 50 centimetres
+
+10
+00:00:15,880 --> 00:00:17,660
+would become just 25.
+
+11
+00:00:19,210 --> 00:00:20,570
+Buildings would face twice
+
+12
+00:00:20,570 --> 00:00:22,390
+the gravitational loading.
+
+13
+00:00:22,750 --> 00:00:23,910
+Structures with insufficient
+
+14
+00:00:23,910 --> 00:00:26,170
+safety margins could fail.
+
+15
+00:00:28,710 --> 00:00:29,590
+Deep underwater,
+
+16
+00:00:29,810 --> 00:00:30,590
+pressure would double
+
+17
+00:00:30,590 --> 00:00:31,950
+at the same depth.
+
+18
+00:00:34,160 --> 00:00:35,240
+The atmosphere would become
+
+19
+00:00:35,240 --> 00:00:36,280
+more compressed,
+
+20
+00:00:36,620 --> 00:00:37,400
+with its scale height
+
+21
+00:00:37,400 --> 00:00:38,720
+approximately halved
+
+22
+00:00:38,720 --> 00:00:40,700
+if temperature stayed constant.
+
+23
+00:00:41,310 --> 00:00:42,030
+Rockets would need
+
+24
+00:00:42,030 --> 00:00:43,810
+more thrust to lift off.
+
+25
+00:00:44,210 --> 00:00:45,750
+Escape velocity would increase
+
+26
+00:00:45,750 --> 00:00:48,553
+by approximately 41 percent.
+
+27
+00:00:49,310 --> 00:00:51,110
+But here's the biggest question...
+
+28
+00:00:51,530 --> 00:00:52,490
+what if humans had evolved
+
+29
+00:00:52,490 --> 00:00:53,470
+on a planet with
+
+30
+00:00:53,470 --> 00:00:54,730
+twice Earth's gravity
+
+31
+00:00:54,730 --> 00:00:56,130
+from the beginning?

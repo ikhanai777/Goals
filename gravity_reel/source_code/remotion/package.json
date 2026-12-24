@@ -1,0 +1,19 @@
+{
+  "name": "gravity-reel",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts GravityReel ../../final_reel.mp4"
+  },
+  "dependencies": {
+    "remotion": "^4.0.551",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/bundler": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "@types/react": "^19.3.4",
+    "playwright-core": "^1.66.1"
+  }
+}
