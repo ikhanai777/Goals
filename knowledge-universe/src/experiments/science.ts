@@ -1,0 +1,165 @@
+import type { Experiment } from '@/types'
+
+const G = 6.674e-11, C = 2.998e8, SUN = 1.989e30
+export const science: Experiment[] = [
+  {
+    id: 'forces-motion', title: 'Push the cart', brief: 'Set a push, a mass and a surface. Watch when the cart refuses to move.',
+    params: [
+      { key: 'F', label: 'Push', min: 0, max: 100, step: 1, def: 40, unit: 'N' },
+      { key: 'm', label: 'Mass', min: 1, max: 20, step: 0.5, def: 8, unit: 'kg' },
+      { key: 'mu', label: 'Friction coefficient', min: 0, max: 0.8, step: 0.01, def: 0.2 },
+    ],
+    out: [{ key: 'net', label: 'Net force', unit: 'N', digits: 1 }, { key: 'a', label: 'Acceleration', unit: 'm/s²' }, { key: 'v3', label: 'Speed after 3 s', unit: 'm/s', digits: 1 }],
+    model: ({ F, m, mu }) => { const net = Math.max(0, F - mu * m * 9.81); return { net, a: net / m, v3: (net / m) * 3 } },
+    plot: { kind: 'sweep', x: 'F', y: ['a'], yLabel: 'Acceleration (m/s²)' }, equation: 'a = (F − μmg) / m',
+    mission: { text: 'Find a push that is not zero but leaves the cart completely still.', test: (o, p) => p.F >= 10 && o.net === 0 },
+    insight: 'Below the friction threshold, pushing harder changes nothing you can see. Friction rises to match you, then gives up all at once.',
+    assumes: 'Flat floor, constant push, no air drag, and one friction coefficient for both starting and sliding.',
+  },
+  {
+    id: 'fundamental-forces', title: 'Electricity against gravity', brief: 'Pick two particles and a separation. Compare how hard each force pulls or pushes.',
+    params: [
+      { key: 'pair', label: 'Particles', min: 0, max: 2, step: 1, def: 0, names: ['Two protons', 'Proton and electron', 'Two electrons'] },
+      { key: 'ex', label: 'Separation, power of ten', min: -15, max: -3, step: 1, def: -10, unit: '(10ˣ m)' },
+    ],
+    out: [{ key: 'fe', label: 'Electric force', unit: 'N' }, { key: 'fg', label: 'Gravitational force', unit: 'N' }, { key: 'ratio', label: 'Electric ÷ gravity' }],
+    model: ({ pair, ex }) => {
+      const mp = 1.673e-27, me = 9.109e-31, [a, b] = [[mp, mp], [mp, me], [me, me]][Math.round(pair)], r = 10 ** ex
+      const fe = (8.988e9 * 1.602e-19 ** 2) / r ** 2, fg = (G * a * b) / r ** 2
+      return { fe, fg, ratio: fe / fg }
+    },
+    plot: { kind: 'series', xLabel: 'Separation, power of ten (m)', yLabel: 'log₁₀ of force (N)', series: ({ pair }) => (['Electric', 'Gravity'] as const).map((name, k) => ({ name, points: Array.from({ length: 13 }, (_, i) => { const o = science[1].model({ pair, ex: i - 15 }); return [i - 15, Math.log10(k ? o.fg : o.fe)] as [number, number] }) })) },
+    equation: 'Fₑ = kq²/r²,  F_g = Gm₁m₂/r²',
+    mission: { text: 'Find the pair for which gravity is most hopelessly outmatched (ratio above 10⁴²).', test: o => o.ratio > 1e42 },
+    insight: 'Moving the particles never changes the ratio, because both forces weaken by the same inverse square. Only the masses and charges matter.',
+    assumes: 'Point particles at rest. Inside a nucleus the strong force also acts and is not included.',
+  },
+  {
+    id: 'chemical-reactions', title: 'Over the energy hill', brief: 'Heat the mixture or add a catalyst, and see how many collisions make it over.',
+    params: [
+      { key: 'T', label: 'Temperature', min: 250, max: 600, step: 5, def: 298, unit: 'K' },
+      { key: 'Ea', label: 'Activation energy', min: 20, max: 120, step: 1, def: 60, unit: 'kJ/mol' },
+      { key: 'cat', label: 'Catalyst effect', min: 0, max: 40, step: 1, def: 0, unit: 'kJ/mol' },
+    ],
+    out: [{ key: 'eff', label: 'Effective barrier', unit: 'kJ/mol', digits: 0 }, { key: 'f', label: 'Fraction over barrier' }, { key: 'rel', label: 'Rate vs. 298 K, no catalyst', unit: '×', digits: 1 }],
+    model: ({ T, Ea, cat }) => { const eff = Math.max(5, Ea - cat); return { eff, f: Math.exp((-eff * 1000) / (8.314 * T)), rel: Math.exp((-eff * 1000) / (8.314 * T) + (Ea * 1000) / (8.314 * 298)) } },
+    plot: { kind: 'sweep', x: 'T', y: ['f'], yLabel: 'Fraction of collisions over the barrier' }, equation: 'k = A·e^(−Eₐ/RT)',
+    mission: { text: 'Make the reaction at least 100 times faster without going above 320 K.', test: (o, p) => o.rel >= 100 && p.T <= 320 },
+    insight: 'Lowering the barrier a little beats heating a lot, because both sit in an exponent. That is why life uses enzymes and not furnaces.',
+    assumes: 'A single reaction step with a constant pre-exponential factor. Orientation effects are folded into A.',
+  },
+  {
+    id: 'orbits', title: 'Orbit designer', brief: 'Shape an orbit and compare the speeds at its two ends.',
+    params: [
+      { key: 'a', label: 'Semi-major axis', min: 0.3, max: 10, step: 0.1, def: 1, unit: 'AU' },
+      { key: 'e', label: 'Eccentricity', min: 0, max: 0.85, step: 0.01, def: 0.3 },
+      { key: 'M', label: 'Star mass', min: 0.2, max: 5, step: 0.1, def: 1, unit: 'Suns' },
+    ],
+    out: [{ key: 'T', label: 'Period', unit: 'years' }, { key: 'vp', label: 'Speed at closest point', unit: 'km/s', digits: 1 }, { key: 'va', label: 'Speed at farthest point', unit: 'km/s', digits: 1 }],
+    model: ({ a, e, M }) => { const v = 29.78 * Math.sqrt(M / a); return { T: Math.sqrt(a ** 3 / M), vp: v * Math.sqrt((1 + e) / (1 - e)), va: v * Math.sqrt((1 - e) / (1 + e)) } },
+    plot: { kind: 'sweep', x: 'a', y: ['T'], yLabel: 'Period (years)' }, equation: 'T² = a³/M  (years, AU, Suns)',
+    mission: { text: 'Design an orbit that takes between 7.5 and 8.5 years and is at least twice as fast at its closest point as at its farthest.', test: o => o.T > 7.5 && o.T < 8.5 && o.vp / o.va >= 2 },
+    insight: 'Eccentricity changes the speeds dramatically and the period not at all.',
+    assumes: 'One light planet, one star, Newtonian gravity.',
+  },
+  {
+    id: 'stars', title: 'Build a star', brief: 'Choose a mass and see what kind of life follows.',
+    params: [{ key: 'M', label: 'Mass', min: 0.2, max: 25, step: 0.1, def: 1, unit: 'Suns' }, { key: 'd', label: 'Distance to observer', min: 1, max: 100, step: 1, def: 10, unit: 'light-years' }],
+    out: [{ key: 'L', label: 'Luminosity', unit: 'Suns', digits: 2 }, { key: 'T', label: 'Surface temperature', unit: 'K', digits: 0 }, { key: 'life', label: 'Lifetime', unit: 'billion years', digits: 3 }, { key: 'app', label: 'Apparent brightness vs. Sun at 10 ly', unit: '×', digits: 2 }],
+    model: ({ M, d }) => { const L = M ** 3.5, R = M ** (M < 1 ? 0.8 : 0.57); return { L, R, T: 5772 * (L / R ** 2) ** 0.25, life: (10 * M) / L, app: L * (10 / d) ** 2 } },
+    plot: { kind: 'sweep', x: 'M', y: ['T'], yLabel: 'Surface temperature (K)' }, equation: 'L ≈ M³·⁵,  lifetime ≈ 10 billion years × M/L',
+    mission: { text: 'Life on Earth needed about 4 billion years to produce complex animals. Find the brightest star that lasts at least that long (lifetime 4 to 4.6 billion years).', test: o => o.life >= 4 && o.life <= 4.6 },
+    insight: 'A little extra mass is expensive. At just 1.4 Suns, more than half the lifetime is already gone.',
+    assumes: 'A single power law for hydrogen-burning stars. Real exponents vary with mass, so treat values as approximate.',
+  },
+  {
+    id: 'galaxies', title: 'Weigh a galaxy', brief: 'Compare the predicted rotation curve with and without a dark halo.',
+    params: [
+      { key: 'vis', label: 'Visible mass', min: 2, max: 20, step: 0.5, def: 9, unit: '×10¹⁰ Suns' },
+      { key: 'halo', label: 'Dark halo mass within 50 kly radius', min: 0, max: 40, step: 1, def: 0, unit: '×10¹⁰ Suns' },
+      { key: 'r', label: 'Radius measured', min: 5, max: 100, step: 1, def: 50, unit: 'thousand ly' },
+    ],
+    out: [{ key: 'v', label: 'Orbital speed', unit: 'km/s', digits: 0 }, { key: 'v0', label: 'Speed from visible mass only', unit: 'km/s', digits: 0 }, { key: 'share', label: 'Dark share of enclosed mass', unit: '%', digits: 0 }],
+    model: ({ vis, halo, r }) => {
+      const mv = vis * (1 - Math.exp(-r / 9) * (1 + r / 9)), mh = (halo * r) / 50, k = (m: number) => Math.sqrt((G * m * 1e10 * SUN) / (r * 1000 * 9.461e15)) / 1000
+      return { v: k(mv + mh), v0: k(mv), share: (100 * mh) / (mv + mh) }
+    },
+    plot: { kind: 'sweep', x: 'r', y: ['v', 'v0'], yLabel: 'Orbital speed (km/s)' }, equation: 'v = √(G·M(<r)/r)',
+    mission: { text: 'Match observation: make the speed at 80 thousand light-years or beyond between 200 and 240 km/s.', test: (o, p) => p.r >= 80 && o.v >= 200 && o.v <= 240 },
+    insight: 'You can also match one point by piling on visible mass, but then the inner speeds are far too high. Only an extended halo keeps the whole curve flat.',
+    assumes: 'An exponential disc treated as if spherical, and a halo whose enclosed mass grows linearly with radius.',
+  },
+  {
+    id: 'black-holes', title: 'Approach the horizon', brief: 'Choose a mass and hover at a distance. Watch clocks and tides.',
+    params: [{ key: 'lm', label: 'Mass, power of ten', min: 0.5, max: 9, step: 0.1, def: 1, unit: '(10ˣ Suns)' }, { key: 'x', label: 'Distance, in horizon radii', min: 1.01, max: 10, step: 0.01, def: 3 }],
+    out: [{ key: 'rs', label: 'Horizon radius', unit: 'km', digits: 0 }, { key: 'slow', label: 'Your 1 hour lasts, far away', unit: 'hours', digits: 2 }, { key: 'tide', label: 'Head-to-toe stretch', unit: 'm/s²' }],
+    model: ({ lm, x }) => { const M = 10 ** lm * SUN, rs = (2 * G * M) / C ** 2, r = rs * x; return { rs: rs / 1000, slow: 1 / Math.sqrt(1 - 1 / x), tide: (2 * G * M * 2) / r ** 3 } },
+    plot: { kind: 'sweep', x: 'x', y: ['slow'], yLabel: 'Distant hours per local hour' }, equation: 'r_s = 2GM/c²,  Δt = τ/√(1 − r_s/r)',
+    mission: { text: 'Hover where one hour lasts at least 5 hours far away, while the stretch across your body stays under 1 m/s².', test: o => o.slow >= 5 && o.tide < 1 },
+    insight: 'The bigger the black hole, the gentler its horizon. Time dilation depends on your distance in horizon radii, not on the mass.',
+    assumes: 'A non-rotating black hole, a stationary observer 2 m tall, and Newtonian tidal force (which matches relativity for the radial stretch).',
+  },
+  {
+    id: 'cosmology', title: 'Stretch the universe', brief: 'Set the expansion rate and pick a galaxy.',
+    params: [{ key: 'H', label: 'Hubble constant', min: 50, max: 100, step: 1, def: 70, unit: 'km/s/Mpc' }, { key: 'd', label: 'Distance to galaxy', min: 10, max: 400, step: 5, def: 100, unit: 'Mpc' }],
+    out: [{ key: 'v', label: 'Recession speed', unit: 'km/s', digits: 0 }, { key: 'z', label: 'Redshift', digits: 4 }, { key: 'age', label: 'Hubble time (1/H₀)', unit: 'billion years', digits: 1 }],
+    model: ({ H, d }) => ({ v: H * d, z: (H * d) / 299792, age: 977.8 / H }),
+    plot: { kind: 'sweep', x: 'd', y: ['v'], yLabel: 'Recession speed (km/s)' }, equation: 'v = H₀·d',
+    mission: { text: 'The oldest stars are about 13 billion years old. Find an expansion rate high enough to give a Hubble time just above them (13 to 13.6 billion years).', test: o => o.age >= 13 && o.age <= 13.6 },
+    insight: 'A faster expansion means a younger universe. Measuring how fast galaxies recede is also a way of dating everything.',
+    assumes: 'Nearby galaxies only (small redshift). Hubble time ignores past changes in the expansion rate; the fitted age is about 13.8 billion years.',
+  },
+  {
+    id: 'quantum', title: 'Particle in a box', brief: 'Squeeze the box or climb the levels.',
+    params: [{ key: 'n', label: 'Level n', min: 1, max: 6, step: 1, def: 2 }, { key: 'L', label: 'Box width', min: 0.2, max: 3, step: 0.05, def: 1, unit: 'nm' }],
+    out: [{ key: 'E', label: 'Energy', unit: 'eV', digits: 3 }, { key: 'nodes', label: 'Interior nodes', digits: 0 }, { key: 'lam', label: 'Photon to next level up', unit: 'nm', digits: 0 }],
+    model: ({ n, L }) => { const e1 = 0.376 / L ** 2; return { E: e1 * n * n, nodes: n - 1, lam: 1239.84 / (e1 * (2 * n + 1)) } },
+    plot: { kind: 'series', xLabel: 'Position across the box (nm)', yLabel: 'Probability density (1/nm)', series: ({ n, L }) => [{ name: 'Probability', points: Array.from({ length: 101 }, (_, i) => [(i / 100) * L, (2 / L) * Math.sin((n * Math.PI * i) / 100) ** 2]) }] },
+    equation: 'Eₙ = n²h² / (8mL²)',
+    mission: { text: 'Tune a box so that the jump from level 1 absorbs green light (500 to 565 nm).', test: (o, p) => p.n === 1 && o.lam >= 500 && o.lam <= 565 },
+    insight: 'Size alone sets the colour. This is how quantum dots of one material glow in many colours.',
+    assumes: 'One electron, one dimension, infinitely high walls.',
+  },
+  {
+    id: 'heart', title: 'Tune the pump', brief: 'Change the beat, the stroke and the vessels. Keep pressure healthy.',
+    params: [
+      { key: 'hr', label: 'Heart rate', min: 40, max: 190, step: 1, def: 70, unit: 'beats/min' },
+      { key: 'sv', label: 'Stroke volume', min: 40, max: 130, step: 1, def: 70, unit: 'mL' },
+      { key: 'r', label: 'Vessel resistance', min: 5, max: 35, step: 0.5, def: 18, unit: 'mmHg·min/L' },
+    ],
+    out: [{ key: 'co', label: 'Cardiac output', unit: 'L/min', digits: 1 }, { key: 'map', label: 'Mean arterial pressure', unit: 'mmHg', digits: 0 }],
+    model: ({ hr, sv, r }) => { const co = (hr * sv) / 1000; return { co, map: co * r + 3 } },
+    plot: { kind: 'sweep', x: 'r', y: ['map'], yLabel: 'Mean arterial pressure (mmHg)' }, equation: 'MAP ≈ (rate × stroke volume) × resistance + venous pressure',
+    mission: { text: 'Exercise: deliver at least 15 L/min while keeping mean pressure between 90 and 110 mmHg.', test: o => o.co >= 15 && o.map >= 90 && o.map <= 110 },
+    insight: 'To triple the flow safely the vessels must open. Exercise raises output far more than pressure because working muscles lower resistance.',
+    assumes: 'Average flow and pressure with 3 mmHg venous pressure. No pulse, no reflexes. Not for medical use.',
+  },
+  {
+    id: 'dna', title: 'Roll the inheritance dice', brief: 'Choose parents and family size. “a” is the recessive allele.',
+    params: [
+      { key: 'p1', label: 'Parent 1', min: 0, max: 2, step: 1, def: 1, names: ['AA (none)', 'Aa (carrier)', 'aa (affected)'] },
+      { key: 'p2', label: 'Parent 2', min: 0, max: 2, step: 1, def: 1, names: ['AA (none)', 'Aa (carrier)', 'aa (affected)'] },
+      { key: 'n', label: 'Children', min: 1, max: 10, step: 1, def: 3 },
+    ],
+    out: [{ key: 'aff', label: 'Chance each child is affected', unit: '%', digits: 0 }, { key: 'car', label: 'Chance each child is a carrier', unit: '%', digits: 0 }, { key: 'any', label: 'Chance at least one is affected', unit: '%', digits: 1 }],
+    model: ({ p1, p2, n }) => { const a = p1 / 2, b = p2 / 2, q = a * b; return { aff: 100 * q, car: 100 * (a * (1 - b) + b * (1 - a)), any: 100 * (1 - (1 - q) ** n) } },
+    plot: { kind: 'sweep', x: 'n', y: ['any'], yLabel: 'Chance of at least one affected (%)' }, equation: 'P(aa) = P(a from 1) × P(a from 2)',
+    mission: { text: 'Find a couple in which no child can be affected yet every child is a carrier.', test: o => o.aff === 0 && o.car === 100 },
+    insight: 'An affected parent and a non-carrier have only carrier children. The condition skips a generation without disappearing.',
+    assumes: 'One gene, complete dominance, no new mutations.',
+  },
+  {
+    id: 'thermodynamics', title: 'The best possible engine', brief: 'Set the two temperatures and the heat supplied.',
+    params: [
+      { key: 'Th', label: 'Hot side', min: 320, max: 1600, step: 10, def: 800, unit: 'K' },
+      { key: 'Tc', label: 'Cold side', min: 200, max: 310, step: 5, def: 300, unit: 'K' },
+      { key: 'Q', label: 'Heat supplied', min: 100, max: 2000, step: 50, def: 1000, unit: 'J' },
+    ],
+    out: [{ key: 'eta', label: 'Maximum efficiency', unit: '%', digits: 1 }, { key: 'W', label: 'Most work possible', unit: 'J', digits: 0 }, { key: 'waste', label: 'Least waste heat', unit: 'J', digits: 0 }],
+    model: ({ Th, Tc, Q }) => { const e = 1 - Tc / Th; return { eta: 100 * e, W: Q * e, waste: Q * (1 - e) } },
+    plot: { kind: 'sweep', x: 'Th', y: ['eta'], yLabel: 'Maximum efficiency (%)' }, equation: 'η = 1 − T_c/T_h',
+    mission: { text: 'Reach 75% efficiency with a cold side no colder than 290 K.', test: (o, p) => o.eta >= 75 && p.Tc >= 290 },
+    insight: 'The curve flattens. Each extra degree on the hot side buys less than the last, while materials get harder to find.',
+    assumes: 'A reversible Carnot engine. Real engines always do worse.',
+  },
+]
