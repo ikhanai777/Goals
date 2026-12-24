@@ -63,3 +63,12 @@ test('works without WebGL', async ({ page }) => {
   await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, ...a: unknown[]) { return /webgl/.test(t) ? null : (g as any).call(this, t, ...a) } as never })
   await start(page, '/world/science'); await expect(page.getByRole('heading', { level: 1, name: 'Science' })).toBeVisible(); await page.goto('/#/concept/gears'); await expect(page.getByText(/3D is not available/)).toBeVisible(); await page.goto('/#/concept/heart/experiment'); await slide(page, /.+/, 60)
 })
+test('blocked storage still works and says so', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError') } }))
+  await page.goto('/#/concept/heart'); await press(page, /Right atrium/); await page.goto('/#/dashboard'); await expect(page.getByText(/blocks storage/)).toBeVisible(); await expect(page.getByText('concepts opened')).toBeVisible()
+})
+test('graphics become light by themselves when frames stay slow', async ({ page }) => {
+  await page.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(() => setTimeout(() => f(performance.now()), 70)) as never })
+  await page.goto('/#/concept/gravity'); await page.waitForTimeout(12_000); await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
+})

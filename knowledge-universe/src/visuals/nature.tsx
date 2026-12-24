@@ -80,11 +80,11 @@ const Plates = ({ v }: SceneProps) => {
 }
 
 const Climate = ({ v }: SceneProps) => {
-  const co2 = v.co2 ?? 280, al = v.al ?? 0.3, T = v.T ?? 15, warm = clamp((T - 5) / 20), ghg = Math.round(clamp(co2 / 5, 30, 240))
+  const co2 = v.co2 ?? 280, al = v.al ?? 0.3, T = v.T ?? 15, warm = clamp((T - 16) / 14), ghg = Math.round(clamp(co2 / 5, 30, 240))
   return (
     <group>
-      <Ball s={1.15} seg={64} c={new THREE.Color('#2f6fb0').lerp(new THREE.Color('#c4705a'), warm * 0.55).getStyle()} rough={0.7} />
-      <Swarm n={700} f={(o, i) => { const y = 1 - (2 * (i + 0.5)) / 700, r = Math.sqrt(1 - y * y), a = i * 2.39996, ice = Math.abs(y) > 1.25 - al * 1.15, land = Math.sin(a * 1.3) + Math.sin(y * 4 + a) > 0.5; o.x = Math.cos(a) * r * 1.15; o.y = y * 1.15; o.z = Math.sin(a) * r * 1.15; o.s = ice ? 0.055 : land ? 0.05 : 0; o.c.set(ice ? '#f3f8ff' : '#6aa36b') }} />
+      <Ball s={1.15} seg={64} c={new THREE.Color('#2a6fb8').lerp(new THREE.Color('#c4705a'), warm * 0.55).getStyle()} rough={0.7} />
+      <Swarm n={2600} f={(o, i) => { const y = 1 - (2 * (i + 0.5)) / 2600, r = Math.sqrt(1 - y * y), a = i * 2.39996, ice = Math.abs(y) > 1.25 - al * 1.15, x = Math.cos(a) * r, z = Math.sin(a) * r, land = Math.sin(x * 3.1 + 1) + Math.sin(z * 2.7 + y * 2.2) + Math.sin(y * 4.3 - x * 2) * 0.7 > 0.55; o.x = Math.cos(a) * r * 1.15; o.y = y * 1.15; o.z = Math.sin(a) * r * 1.15; o.s = ice ? 0.042 : land ? 0.038 : 0; o.c.set(ice ? '#f3f8ff' : '#6aa36b') }} />
       <Ball s={1.62} c="#8ec5ff" o={0.09} seg={48} />
       <Swarm n={ghg} opacity={0.85} f={(o, i, t) => { const y = 1 - 2 * rnd(i), r = Math.sqrt(1 - y * y), a = rnd(i, 1) * TAU + t * 0.05, q = 1.3 + rnd(i, 2) * 0.28; o.x = Math.cos(a) * r * q; o.y = y * q; o.z = Math.sin(a) * r * q; o.s = 0.024; o.c.set('#d9a8ff') }} />
       <Swarm n={30} glow f={(o, i, t) => { const u = frac(t * 0.3 + i / 30), refl = i % 10 < al * 10, yy = ((i % 6) - 2.5) * 0.3; if (u < 0.6) { o.x = mix(-3, -1.1, u / 0.6); o.y = yy + 0.5 * (1 - u / 0.6) } else if (refl) { o.x = mix(-1.1, -2.6, (u - 0.6) / 0.4); o.y = yy + (u - 0.6) * 3 } else o.s = 0; if (o.s) o.s = 0.045; o.c.set('#ffe9a8') }} />
