@@ -1,4 +1,4 @@
-import { Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { OrbitControls as Controls } from 'three-stdlib'
@@ -7,7 +7,7 @@ import type { Part } from '@/types'
 import { useUi } from '@/store/ui'
 import { ErrorBoundary } from '@/ui/ErrorBoundary'
 import { Icon } from '@/ui/Icon'
-import { StageTime, type V3 } from './kit'
+import { Html, StageTime, type V3 } from './kit'
 
 export const hasWebGL = (() => { let v: boolean | undefined; return () => (v ??= (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g } catch { return false } })()) })()
 
@@ -63,26 +63,29 @@ function Markers({ parts = [], mode = 'names', focus, seen = [], onPart }: Marke
   ))}</>
 }
 
+/** Reports loading to the page. Overlay elements inside a canvas fallback can outlive their parent. */
+function Pending({ set }: { set: (v: boolean) => void }) { useEffect(() => { set(true); return () => set(false) }, []); return null }
 export function Stage({ children, distance = 8.2, elevate = 0.42, label, controls, ...m }: MarkerProps & { children: ReactNode; distance?: number; elevate?: number; label: string; controls?: ReactNode }) {
-  const quality = useUi(s => s.quality), paused = useUi(s => s.paused), set = useUi(s => s.set), time = useMemo(() => ({ t: 0 }), []), api = useRef<{ key(k: string): boolean; home(): void } | null>(null), [lost, setLost] = useState(false)
+  const quality = useUi(s => s.quality), paused = useUi(s => s.paused), set = useUi(s => s.set), time = useMemo(() => ({ t: 0 }), []), api = useRef<{ key(k: string): boolean; home(): void } | null>(null), [lost, setLost] = useState(false), [loading, setLoading] = useState(false)
   const low = quality === 'low', focus = m.focus != null && m.parts?.[m.focus] ? m.parts[m.focus][2] : null
   if (!hasWebGL() || lost) return (
     <div className="grid h-full place-items-center p-8 text-center"><div className="max-w-md"><h2 className="text-xl">{lost ? 'The 3D view was interrupted' : '3D is not available here'}</h2>
       <p className="mt-2 text-muted">{lost ? 'The graphics driver released this scene. Reload it to continue.' : 'This browser has WebGL switched off. Explanations, controls, charts and challenges all still work.'}</p>{lost && <button className="btn mt-4" onClick={() => setLost(false)}>Reload the scene</button>}</div></div>
   )
   return (
-    <div className="relative h-full w-full" data-testid="stage">
+    <div className="stage relative h-full w-full" data-testid="stage">
       <div className="absolute inset-0" tabIndex={0} role="application" aria-label={`${label}. 3D view. Arrow keys rotate, plus and minus zoom.`} onKeyDown={e => { if (e.target === e.currentTarget && api.current?.key(e.key)) { e.preventDefault(); e.stopPropagation() } }}>
         <ErrorBoundary k={label}>
           <Canvas dpr={low ? 1 : [1, 1.75]} camera={{ fov: 42, near: 0.1, far: 120, position: [2, 4, 8] }} gl={{ antialias: true, powerPreference: 'high-performance' }}
             onCreated={({ gl }) => { gl.toneMappingExposure = 1.08; gl.domElement.addEventListener('webglcontextlost', e => { if (gl.domElement.isConnected) { e.preventDefault(); setLost(true) } }) }}>
             <StageTime.Provider value={time}>
               <Clock time={time} /><Lights low={low} /><Rig distance={distance} focus={focus} api={api} elevate={elevate} />
-              <Suspense fallback={<Html center><span className="tag">Preparing the exhibit…</span></Html>}>{children}<Markers {...m} /></Suspense>
+              <Suspense fallback={<Pending set={setLoading} />}>{children}<Markers {...m} /></Suspense>
             </StageTime.Provider>
           </Canvas>
         </ErrorBoundary>
       </div>
+      {loading && <p className="pointer-events-none absolute inset-0 grid place-items-center text-muted" role="status">Preparing the exhibit…</p>}
       <div className="absolute bottom-3 left-3 z-30 flex gap-2">
         <button className="btn glass btn-sm" onClick={() => set({ paused: !paused })} aria-label={paused ? 'Play motion' : 'Pause motion'}><Icon n={paused ? 'play' : 'pause'} s={18} /></button>
         <button className="btn glass btn-sm" onClick={() => api.current?.home()} aria-label="Reset the view"><Icon n="reset" s={18} /></button>{controls}

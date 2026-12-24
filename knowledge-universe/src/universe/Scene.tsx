@@ -1,16 +1,16 @@
-import { Html, OrbitControls } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import * as THREE from 'three'
 import { WORLDS, conceptOf, conceptsIn, neighbours, worldOf } from '@/content'
 import { masteryOf } from '@/engine/mastery'
 import { useProgress } from '@/store/progress'
 import { useUi } from '@/store/ui'
-import { Ball, StageTime, Swarm, Wire, frac, rnd, type V3 } from '@/three/kit'
+import { Html, Ball, StageTime, Swarm, Wire, frac, rnd, type V3 } from '@/three/kit'
 import type { WorldId } from '@/types'
-import { BRIDGES, RADIUS, nodePositions, worldPosition } from './layout'
+import { BRIDGES, RADIUS, nodePositions, spread, worldPosition } from './layout'
 import { Planet } from './Planet'
 import { Glow, Nebula, Stars } from './sky'
 
@@ -26,7 +26,7 @@ function Rig({ view, tall }: { view: View; tall: boolean }) {
     if (i < 0) return { p: tall ? new THREE.Vector3(0, 0.4, Math.max(27, 13.4 / aspect)) : new THREE.Vector3(0, 9.5, Math.max(25.5, 37 / aspect)), t: new THREE.Vector3(0, tall ? 0 : -1.1, 0), side: 0, up: 0 }
     const c = V(worldPosition(i, tall)), wide = size.width >= 1024
     if (view.dive) { const k = conceptsIn(view.world!).findIndex(x => x.id === view.dive), n = c.clone().add(V(nodePositions(view.world!)[Math.max(0, k)])); return { p: n.clone().add(new THREE.Vector3(0, 0, 0.7)), t: n, side: wide ? 210 : 0, up: 0 } }
-    return { p: c.clone().add(new THREE.Vector3(0.9, 0.9, wide ? Math.max(9.6, 11.5 / aspect * 1.25) : 8.8 / Math.min(1, aspect * 1.75))), t: c, side: wide ? 210 : 0, up: wide ? 0 : size.height * 0.23 }
+    return { p: c.clone().add(new THREE.Vector3(0.9, 0.9, wide ? Math.max(11.2, 16.6 / aspect) : Math.max(13, 8.4 / aspect))), t: c, side: wide ? 210 : 0, up: wide ? 0 : size.height * 0.23 }
   }, [view.world, view.dive, tall, size.width, size.height])
   useEffect(() => {
     const q = s.current, c = ctl.current; if (!c) return
@@ -51,7 +51,7 @@ function Rig({ view, tall }: { view: View; tall: boolean }) {
     if (Math.abs(q.off) > 0.5 || oy) cam.setViewOffset(size.width, size.height, q.off, oy, size.width, size.height); else if (cam.view?.enabled) cam.clearViewOffset()
   })
   const auto = !view.world && !calm && quality === 'high' && !tall
-  return <OrbitControls ref={ctl} makeDefault enablePan={false} enableDamping dampingFactor={0.07} rotateSpeed={0.45} minDistance={view.world ? 4.6 : 12} maxDistance={view.world ? 17 : 80} minPolarAngle={0.35} maxPolarAngle={Math.PI * 0.72} autoRotate={auto} autoRotateSpeed={0.12} minAzimuthAngle={view.world || tall ? -1 : -Infinity} maxAzimuthAngle={view.world || tall ? 1 : Infinity} onStart={() => { if (useUi.getState().tour === 0) useUi.getState().set({ tour: 1 }) }} />
+  return <OrbitControls ref={ctl} makeDefault enablePan={false} enableDamping dampingFactor={0.07} rotateSpeed={0.45} minDistance={view.world ? 4.6 : 12} maxDistance={view.world ? 28 : 80} minPolarAngle={0.35} maxPolarAngle={Math.PI * 0.72} autoRotate={auto} autoRotateSpeed={0.12} minAzimuthAngle={view.world || tall ? -1 : -Infinity} maxAzimuthAngle={view.world || tall ? 1 : Infinity} onStart={() => { if (useUi.getState().tour === 0) useUi.getState().set({ tour: 1 }) }} />
 }
 
 function Bridges({ tall, active }: { tall: boolean; active: string | null }) {
@@ -82,11 +82,17 @@ function Nodes({ world, onOpen, tall, hover, setHover }: { world: WorldId; onOpe
             {(!small || on) && <Html position={[left ? -0.26 : 0.26, 0, 0]} zIndexRange={[8, 0]} style={{ transform: `translate(${left ? '-100%' : '0'}, -50%)` }}><button tabIndex={-1} aria-hidden className={`planet-label text-[14.5px]! ${on ? 'on' : ''}`} onClick={() => onOpen(c.id)} onPointerEnter={() => setHover(c.id)} onPointerLeave={() => setHover(null)}>{c.title}{c.lab && <small style={{ color }}>Laboratory</small>}</button></Html>}
           </group>
         ) })}
-      {hover && neighbours(hover).filter(n => n.concept.world !== world).slice(0, 6).map(n => { const k = WORLDS.findIndex(w => w.id === n.concept.world), here = V(worldPosition(WORLDS.findIndex(w => w.id === world), tall)), from = pos[cs.findIndex(c => c.id === hover)], to = V(worldPosition(k, tall)).sub(here); return <Wire key={n.concept.id} pts={[from, [to.x, to.y, to.z]]} c={WORLDS[k].color} o={0.55} w={1.4} /> })}
+      {hover && neighbours(hover).filter(n => n.concept.world !== world).slice(0, 6).map(n => { const k = WORLDS.findIndex(w => w.id === n.concept.world), here = V(worldPosition(WORLDS.findIndex(w => w.id === world), tall)), from = pos[cs.findIndex(c => c.id === hover)], to = V(spread(worldPosition(k, tall), [here.x, here.y, here.z])).sub(here); return <Wire key={n.concept.id} pts={[from, [to.x, to.y, to.z]]} c={WORLDS[k].color} o={0.55} w={1.4} /> })}
     </>
   )
 }
 
+/** Eases a world to where the current view wants it. */
+function Drift({ to, visible, children }: { to: V3; visible: boolean; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null!), goal = useMemo(() => V(to), [to.join()]), calm = useUi(s => s.calm), start = useRef(to)
+  useFrame((_, dt) => { g.current.position.lerp(goal, calm ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 2.6)) })
+  return <group ref={g} position={start.current} visible={visible}>{children}</group>
+}
 export function UniverseScene({ view, hover, setHover, onWorld, onConcept }: { view: View; hover: string | null; setHover: (c: string | null) => void; onWorld: (w: WorldId) => void; onConcept: (id: string) => void }) {
   const { quality, calm, hoverWorld, set } = useUi(), size = useThree(s => s.size), tall = size.width / size.height < 0.85, low = quality === 'low', recs = useProgress(s => s.records), time = useMemo(() => ({ t: 0 }), [])
   const [shown, setShown] = useState(view.intro ? 0 : 8)
@@ -100,15 +106,15 @@ export function UniverseScene({ view, hover, setHover, onWorld, onConcept }: { v
       {/* The shared core all fields draw from */}
       <group position={[0, tall ? 0.2 : 0, tall ? -5 : 0]}><Glow color="#5f7dff" size={5.4} strength={0.42} /><Glow color="#ffe7c4" size={1.7} strength={0.95} />
         <Swarm n={low ? 110 : 260} glow f={(o, i, t) => { const y = 1 - 2 * rnd(i), r = Math.sqrt(1 - y * y), a = rnd(i, 1) * 6.283 + t * (0.05 + 0.1 * rnd(i, 2)), q = 0.7 + rnd(i, 3) * 0.75; o.x = Math.cos(a) * r * q; o.y = y * q; o.z = Math.sin(a) * r * q; o.s = 0.012 + 0.016 * rnd(i, 4); o.c.set(WORLDS[i % 8].color) }} /></group>
-      <Bridges tall={tall} active={view.world ?? hoverWorld} />
+      {!view.world && <Bridges tall={tall} active={hoverWorld} />}
       {WORLDS.map((w, i) => {
-        const p = worldPosition(i, tall), cs = conceptsIn(w.id), n = cs.filter(c => recs[c.id]?.opened).length, here = view.world === w.id, r = tall && !here ? RADIUS * 0.8 : RADIUS
+        const at = WORLDS.findIndex(x => x.id === view.world), base = worldPosition(i, tall), p = at < 0 || at === i ? base : spread(base, worldPosition(at, tall)), cs = conceptsIn(w.id), n = cs.filter(c => recs[c.id]?.opened).length, here = view.world === w.id, r = tall && !here ? RADIUS * 0.8 : RADIUS
         return (
-          <group key={w.id} position={p} visible={i < shown}>
+          <Drift key={w.id} to={p} visible={i < shown}>
             <Planet world={w} r={r} low={low} onClick={view.world || view.intro ? undefined : () => onWorld(w.id)} onHover={h => !view.world && set({ hoverWorld: h ? w.id : null })} />
             {here && <Nodes world={w.id} onOpen={onConcept} tall={tall} hover={hover} setHover={setHover} />}
             {!view.world && i < shown && <Html center position={[0, tall ? -2.05 : -2.75, 0]} zIndexRange={[8, 0]}><button className={`planet-label ${hoverWorld === w.id ? 'on' : ''}`} tabIndex={-1} disabled={!!view.intro} onClick={() => onWorld(w.id)} onPointerEnter={() => set({ hoverWorld: w.id })} onPointerLeave={() => set({ hoverWorld: null })}>{w.name}<small>{n ? `${n} of ${cs.length} opened` : w.tagline}</small></button></Html>}
-          </group>
+          </Drift>
         )
       })}
       {!low && <EffectComposer multisampling={4}><Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.72} luminanceSmoothing={0.2} radius={0.62} /></EffectComposer>}

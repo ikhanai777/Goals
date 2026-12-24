@@ -32,3 +32,6 @@ export const showParam = (e: Experiment, key: string, v: number) => {
   const p = e.params.find(q => q.key === key)!
   return p.names ? p.names[Math.round(v - p.min)] : `${fmt(v, 3)}${p.unit ? ' ' + p.unit : ''}`
 }
+
+/** Rounds to significant digits, with thousands separators. */
+export const sig = (v: number, d = 3) => { const r = Number(v.toPrecision(d)); return (Object.is(r, -0) ? 0 : r).toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−') }

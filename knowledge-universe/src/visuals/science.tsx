@@ -79,7 +79,7 @@ const Star = ({ v }: SceneProps) => {
   const shell = (r: number, col: string, g: number) => <mesh><sphereGeometry args={[r, 48, 32, Math.PI * 0.75, Math.PI * 1.5]} /><Mat c={col} glow={g} side={THREE.DoubleSide} rough={1} /></mesh>
   return (
     <group scale={s}>
-      <group rotation={[0, -Math.PI * 0.5, 0]}>{shell(2, c, 0.7)}{shell(1.45, '#ffbe7a', 0.55)}<Ball s={0.6} c="#fff6de" glow={1.6} /></group>
+      <group>{shell(2, c, 0.28)}{shell(1.45, '#ff9f5a', 0.3)}<Ball s={0.6} c="#fff6de" glow={1.6} /></group>
       <Swarm n={70} glow opacity={0.9} f={(o, i, t) => { // photons random-walking outwards
         const u = frac(t * 0.07 + rnd(i)), r = 0.6 + u * 0.85, a = -0.7 + rnd(i, 1) * 1.4 + Math.sin(t * 2 + i) * 0.12, b = (rnd(i, 2) - 0.5) * 1.8 + Math.cos(t * 2.4 + i * 3) * 0.1
         o.x = Math.sin(a) * r * 0.75; o.y = Math.sin(b) * r; o.z = Math.cos(a) * 0.35; o.s = 0.022; o.c.set('#fff')

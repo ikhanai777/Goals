@@ -7,7 +7,7 @@ export const RADIUS = 1.55
 export function worldPosition(i: number, tall: boolean): V3 {
   if (tall) { const row = Math.floor(i / 2), side = i % 2 ? 1 : -1; return [side * 2.75, 7.6 - row * 4.6 - (side > 0 ? 1.5 : 0), side * 0.4] }
   const a = ((i + 0.5) / WORLDS.length) * Math.PI * 2 + Math.PI
-  return [Math.cos(a) * 12, [1.5, 2.6, 2.4, 1.2, -1.1, -1.9, -1.7, -1.3][i], Math.sin(a) * 7.8]
+  return [Math.cos(a) * 12, [2.6, 3.1, 2.9, 2.2, -1.5, -2, -1.8, -1.7][i], Math.sin(a) * 7.8]
 }
 export function nodePositions(w: WorldId): V3[] {
   const n = conceptsIn(w).length
@@ -29,5 +29,10 @@ export const GRAPH: Record<string, V3> = (() => {
     for (const [a, b, w] of E) { const d = [0, 1, 2].map(q => P[b][q] - P[a][q]), r = Math.hypot(...d), f = (0.05 * w * (r - 1.7)) / (r + 0.01); for (let q = 0; q < 3; q++) { P[a][q] += d[q] * f * k; P[b][q] -= d[q] * f * k } }
     P.forEach((p, i) => { for (let q = 0; q < 3; q++) p[q] += Math.max(-0.4, Math.min(0.4, F[i][q])) * k })
   }
-  return Object.fromEntries(CONCEPTS.map((c, i) => [c.id, [P[i][0] * 1.12, P[i][1], P[i][2]] as V3]))
+  for (let q = 0; q < 3; q++) { const m = P.reduce((s, p) => s + p[q], 0) / P.length; P.forEach(p => { p[q] -= m }) }
+  const far = Math.max(...P.map(p => Math.hypot(...p))), k = 7.2 / far
+  return Object.fromEntries(CONCEPTS.map((c, i) => [c.id, [P[i][0] * k, P[i][1] * k * 0.82, P[i][2] * k] as V3]))
 })()
+
+/** While one world is open, the others move away so its concepts have room. */
+export const spread = (p: V3, c: V3): V3 => [c[0] + (p[0] - c[0]) * 2.3, c[1] + (p[1] - c[1]) * 2.3, c[2] + (p[2] - c[2]) * 2.3 - 9]

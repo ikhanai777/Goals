@@ -1,8 +1,9 @@
 /** Reusable building blocks for every 3D exhibit. Scenes describe behaviour; this file handles instancing, time and materials. */
-import { Html, Line } from '@react-three/drei'
-import { useFrame, type ThreeElements } from '@react-three/fiber'
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Html as DreiHtml, Line } from '@react-three/drei'
+import { useFrame, useThree, type ThreeElements } from '@react-three/fiber'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react'
 import * as THREE from 'three'
+import { useUi } from '@/store/ui'
 import type { Values } from '@/types'
 
 export type V3 = [number, number, number]
@@ -29,10 +30,10 @@ const GEO: Record<Shape, () => THREE.BufferGeometry> = {
 }
 
 /** Many objects in one draw call. `f` fills in item i of n at stage time t. */
-export function Swarm({ n, f, shape = 'ball', glow, rough = 0.45, metal = 0.05, opacity = 1 }: {
+export function Swarm({ n, f, shape = 'ball', glow, rough = 0.45, metal: m = 0.05, opacity = 1 }: {
   n: number; f: (o: Item, i: number, t: number) => void; shape?: Shape; glow?: boolean; rough?: number; metal?: number; opacity?: number
 }) {
-  const ref = useRef<THREE.InstancedMesh>(null!)
+  const ref = useRef<THREE.InstancedMesh>(null!), metal = useMetal(m)
   const geo = useMemo(() => GEO[shape](), [shape])
   const o = useMemo(() => ({ c: new THREE.Color() }) as Item, [])
   const d = useMemo(() => new THREE.Object3D(), [])
@@ -62,7 +63,10 @@ export function Swarm({ n, f, shape = 'ball', glow, rough = 0.45, metal = 0.05, 
 }
 
 interface MatProps { c?: string; glow?: number; o?: number; rough?: number; metal?: number; wire?: boolean; side?: THREE.Side }
-export function Mat({ c = '#9fb4dd', glow = 0, o = 1, rough = 0.42, metal = 0.08, wire, side }: MatProps) {
+/** Metals need reflections. Light mode has none, so they become plain surfaces there. */
+const useMetal = (m: number) => useUi(s => (s.quality === 'low' ? m * 0.25 : m))
+export function Mat({ c = '#9fb4dd', glow = 0, o = 1, rough = 0.42, metal: m = 0.08, wire, side }: MatProps) {
+  const metal = useMetal(m)
   return <meshStandardMaterial key={o < 1 ? 'a' : 'b'} color={c} emissive={c} emissiveIntensity={glow} roughness={rough} metalness={metal} transparent={o < 1} opacity={o} depthWrite={o >= 0.95} wireframe={wire} side={side} />
 }
 type Prim = MatProps & { p?: V3; r?: V3; children?: ReactNode } & Pick<ThreeElements['mesh'], 'onClick'>
@@ -140,6 +144,9 @@ export function Sheet({ f, size = 6, seg = 48, lo, hi, wire, live = true, o = 1,
     </mesh>
   )
 }
+
+/** DOM attached to a 3D point. A fixed container matters: by default it changes while the canvas starts up, and React then empties the first label. */
+export function Html(p: ComponentProps<typeof DreiHtml>) { const gl = useThree(s => s.gl), portal = useMemo(() => ({ current: gl.domElement.parentNode as HTMLElement }), [gl]); return <DreiHtml portal={portal} {...p} /> }
 
 export const TAU = Math.PI * 2
 export const frac = (x: number) => x - Math.floor(x)

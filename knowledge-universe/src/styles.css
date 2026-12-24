@@ -21,7 +21,7 @@ html, body, #root { height: 100%; }
 body { background: var(--color-void); color: var(--color-ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; overflow: hidden; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.012em; line-height: 1.15; text-wrap: balance; }
 p { text-wrap: pretty; }
-button, a, input, select, textarea { font: inherit; color: inherit; }
+@layer base { button, a, input, select, textarea { font: inherit; color: inherit; } }
 button, a, summary, [role='button'] { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -76,3 +76,9 @@ button:disabled { cursor: not-allowed; }
   .planet-label small { display: none; }
   .page { padding: 4.5rem 1rem 6.5rem; }
 }
+
+/* A pool of light in the colour of the current world, behind the transparent 3D canvas */
+.stage { background:
+  radial-gradient(60% 52% at 50% 50%, color-mix(in oklab, var(--accent) 17%, transparent), transparent 72%),
+  radial-gradient(90% 60% at 18% 0%, rgba(74, 98, 190, 0.16), transparent 70%),
+  radial-gradient(1.2px 1.2px at 12% 22%, rgba(233, 237, 249, 0.7), transparent), radial-gradient(1px 1px at 82% 14%, rgba(233, 237, 249, 0.55), transparent), radial-gradient(1px 1px at 68% 82%, rgba(233, 237, 249, 0.45), transparent), radial-gradient(1.3px 1.3px at 26% 74%, rgba(233, 237, 249, 0.5), transparent), radial-gradient(1px 1px at 91% 56%, rgba(233, 237, 249, 0.5), transparent), radial-gradient(1px 1px at 44% 9%, rgba(233, 237, 249, 0.5), transparent), var(--color-void); }
