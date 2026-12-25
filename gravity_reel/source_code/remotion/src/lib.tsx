@@ -44,9 +44,9 @@ export const Scrim: React.FC<{top?: number; bottom?: number; a?: number}> = ({to
   <AbsoluteFill style={{background: `linear-gradient(180deg, ${C.ink}${top ? a : 0}) 0px, ${C.ink}${top ? a * 0.8 : 0}) ${top * 0.55}px, ${C.ink}0) ${top}px, ${C.ink}0) ${1920 - bottom}px, ${C.ink}${bottom ? a : 0}) ${1920 - bottom * 0.55}px, ${C.ink}${bottom ? a : 0}) 1920px)`}} />
 );
 /** Words that behave as if they had weight: they drop, squash on contact and settle. g=2 lands twice as hard. */
-export const Heavy: React.FC<{children: string; at: number; size: number; g?: number; weight?: number; width?: number; color?: string; track?: number}> = ({children, at, size, g = 1, weight = 800, width = 112, color = C.ice, track = -0.02}) => {
+export const Heavy: React.FC<{children: string; at: number; size: number; g?: number; drop?: number; weight?: number; width?: number; color?: string; track?: number}> = ({children, at, size, g = 1, drop = 90, weight = 800, width = 112, color = C.ice, track = -0.02}) => {
   const t = useT() - at; if (t < 0) return <div style={{height: size * 0.96}} />;
-  const fall = 0.2 / Math.sqrt(g), k = Math.min(t / fall, 1), y = -90 * (1 - k * k), s = Math.max(t - fall, 0);
+  const fall = 0.2 / Math.sqrt(g), k = Math.min(t / fall, 1), y = -drop * (1 - k * k), s = Math.max(t - fall, 0);
   const sq = 0.17 * g * Math.exp(-s * 8.5) * Math.cos(s * 21) * (t > fall ? 1 : 0);
   return <div style={{fontFamily: 'Archivo', fontWeight: weight, fontStretch: `${width}%`, fontSize: size, lineHeight: 0.96, letterSpacing: `${track}em`, color, textShadow: shadow, transformOrigin: '50% 100%', opacity: Math.min(1, t / 0.07), transform: `translateY(${y}px) scale(${1 + sq * 0.35},${1 - sq})`, whiteSpace: 'nowrap'}}>{children}</div>;
 };
@@ -59,7 +59,7 @@ export const Label: React.FC<{children: React.ReactNode; size?: number; color?: 
 );
 export const Num: React.FC<{v: string; unit?: React.ReactNode; size?: number; color?: string; style?: React.CSSProperties}> = ({v, unit, size = 92, color = C.ice, style}) => (
   <div style={{fontFamily: 'Archivo', fontWeight: 700, fontStretch: '100%', fontSize: size, lineHeight: 1, color, fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em', textShadow: shadow, whiteSpace: 'nowrap', ...style}}>
-    {v}{unit ? <span style={{fontSize: size * 0.44, fontWeight: 600, letterSpacing: 0, marginLeft: size * 0.13, opacity: 0.86}}>{unit}</span> : null}
+    {v}{unit ? <span style={{fontSize: Math.max(size * 0.44, 36), fontWeight: 600, letterSpacing: 0, marginLeft: size * 0.13, opacity: 0.92}}>{unit}</span> : null}
   </div>
 );
 /** Equation set in STIX: <i> = variables (italic), upright = numerals/operators */

@@ -9,7 +9,7 @@ export const Hook = () => {
       <Heavy at={-0.3} size={78} weight={700} width={104}>WHAT IF EARTH’S</Heavy>
       <Heavy at={-0.3} size={176} weight={850} width={108}>GRAVITY</Heavy>
       <Heavy at={0.32} size={162} g={2} weight={900} width={112} color={C.blue}>DOUBLED</Heavy>
-      <Heavy at={1.15} size={78} weight={700} width={104}>TOMORROW?</Heavy>
+      <Heavy at={1.15} drop={-46} size={78} weight={700} width={104}>TOMORROW?</Heavy>
     </div></AbsoluteFill>;
 };
 
@@ -46,7 +46,7 @@ const Side: React.FC<{x0: number; g: number}> = ({x0, g}) => {
     </Svg></>;
 };
 export const Body = () => <AbsoluteFill><Plate src="s3" punch={0} /><Scrim top={760} a={0.42} /><Side x0={0} g={9.81} /><Side x0={540} g={19.62} />
-  <In at={3.4} style={{top: 1428, ...CX}}><Label size={34}>Same take-off speed, 3.13 m/s. Slow motion</Label></In></AbsoluteFill>;
+  {[0, 540].map((x) => <In key={x} at={3.4} style={{top: 1424, left: x, width: 540, textAlign: 'center'}}><Label size={34} color={C.ice}>{x ? 'Shown in slow motion' : 'Same take-off speed'}</Label></In>)}</AbsoluteFill>;
 
 export const City = () => {
   const t = useT(), k = quint(0.7, 1.7, t), a = ramp(t, 0.1, 0.5);
