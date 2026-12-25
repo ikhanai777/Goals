@@ -12,11 +12,10 @@ float frame(vec3 p,out float kind){ // columns every .51, floors every .4, core 
 void main(){float t=T;float an=.62+t*.13;vec3 c0=vec3(.5,0,-7.5);float ry=mix(3.2,1.7,ease(.4,2.7,t));
  vec3 ro=c0+vec3(sin(an)*8.4,ry+.7,cos(an)*8.4);ro+=shakeN(t,13.)*.05*step(1.9,t)*exp(-max(t-1.9,0.)*2.5);vec3 ta=c0+vec3(0,mix(3.6,2.75,ease(.4,2.7,t)),0);
  vec3 rd=ray(gl_FragCoord.xy,ro,ta,0.,1.75);float px=1.1/R.y/1.75;float C=cut(),L=ld();
+ PLAZA=vec3(.771,.637,2.3);
  Hit H=city(ro,rd,60,vec2(0,-8));float tg=rd.y<0.?-ro.y/rd.y:1e9;
- // clear a plaza: ignore neighbours in front of the hero tower
  vec3 ird=1./rd;float tn;vec3 n;vec3 hb=vec3(WB+.05,HB*.5+.05,WB+.05);bool hit=box(ro,ird,c0+vec3(0,HB*.5+.05,0),hb,tn,n);
- float T0=min(H.t,tg);if(T0<tn+3.&&H.t<tn+1.5&&hit){H.t=1e9;T0=tg;}
- if(H.t<7.2){Hit H2=city(ro+rd*7.4,rd,50,vec2(0,-8));H2.t+=7.4;H=H2;T0=min(H.t,tg);}
+ float T0=min(H.t,tg);
  vec3 p=ro+rd*T0;vec3 col=T0>200.?sky(rd):H.t<tg?facade(p,rd,H,px*T0):ground(p,rd,T0);if(T0<200.)col=fogApply(col,ro,rd,T0);
  col*=mix(1.,.34,C);
  if(hit&&tn<T0){vec3 pf=ro+rd*tn;float scan=mix(HB+.6,-.3,C);float open=smoothstep(scan-.05,scan+.05,pf.y);

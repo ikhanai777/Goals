@@ -1,5 +1,5 @@
 // Procedural dusk metropolis: grid-traversed towers with windows, setbacks, wet reflective ground, height fog
-const float CELL=1.;
+vec3 PLAZA=vec3(0);   // xy = direction from hero tower to camera, z = clear radius (0 = off)
 vec3 SUN=normalize(vec3(-.55,.10,-.83));
 float hgt(vec2 c){float h=hash(c+3.1);float core=exp(-dot(c-vec2(0,-9),c-vec2(0,-9))*.011);return .5+h*h*2.2+core*(1.+5.5*pow(hash(c+9.7),1.6));}
 bool street(vec2 c){return mod(c.x,5.)==2.||mod(c.y,6.)==3.;}
@@ -12,7 +12,7 @@ bool box(vec3 ro,vec3 ird,vec3 c,vec3 b,out float tn,out vec3 n){vec3 m=(c-ro)*i
 struct Hit{float t;vec3 n;vec2 id;float h;float w;};
 Hit city(vec3 ro,vec3 rd,int steps,vec2 skip){Hit H;H.t=1e9;H.n=vec3(0);H.id=vec2(0);H.h=0.;H.w=0.;vec3 ird=1./(rd+1e-6*vec3(equal(rd,vec3(0))));
  float t0=0.;if(ro.y>9.){if(rd.y>=0.)return H;t0=(9.-ro.y)/rd.y;}vec2 p=ro.xz+rd.xz*t0;vec2 c=floor(p),sg=sign(rd.xz),dl=abs(ird.xz),sd=(sg*(c-p)+sg*.5+.5)*dl+t0;
- for(int i=0;i<steps;i++){if(!street(c)&&c!=skip&&c.y<1.5){float h=hgt(c);vec2 o=vec2(c.x+.5,c.y+.5);float w=.33+.11*hash(c+1.3);float tn;vec3 n;float tb=1e9;vec3 nb;
+ for(int i=0;i<steps;i++){if(!street(c)&&c!=skip&&c.y<1.5&&!(PLAZA.z>0.&&(length(c-skip)<PLAZA.z||dot(c-skip,PLAZA.xy)>-.3))){float h=hgt(c);vec2 o=vec2(c.x+.5,c.y+.5);float w=.33+.11*hash(c+1.3);float tn;vec3 n;float tb=1e9;vec3 nb;
    if(box(ro,ird,vec3(o.x,h*.5,o.y),vec3(w,h*.5,w*.95),tn,n)){tb=tn;nb=n;}
    if(h>2.6){float h2=h*(1.12+.2*hash(c+5.));if(box(ro,ird,vec3(o.x,h2*.5,o.y),vec3(w*.62,h2*.5,w*.6),tn,n)&&tn<tb){tb=tn;nb=n;}}
    if(tb<1e8){H.t=tb;H.n=nb;H.id=c;H.h=h;H.w=w;return H;}}

@@ -53,10 +53,13 @@ void main(){float t=T,D=dep();
   float bq=dot(L-ro,rd);float bd=length(ro+rd*bq-L);for(int i=0;i<3;i++){float ph=fract(t*.55+float(i)/3.);float rr=mix(1.7,.52,ph*ph*(3.-2.*ph));float on=smoothstep(0.,.3,ph)*smoothstep(1.,.86,ph)*lin(2.2,3.0,t);
    if(bq<s+1.5)c+=vec3(.25,.68,1.)*exp(-pow((bd-rr)*80.,2.))*on*.62;}
   // marine snow, streaked by the descent
-  for(int k=0;k<3;k++){float z=1.2+float(k)*1.6;if(z>s)break;vec3 p=ro+rd*z;vec2 g=vec2(p.x,p.y+p.z*.7)*(3.6-float(k)*.6);vec2 id=floor(g);vec2 h2=hash2(id+float(k)*31.);vec2 f=(g-id-.2-.6*h2);float b=exp(-dot(f,f)*(5200.-float(k)*900.));c+=b*vec3(.45,.65,.75)*(.25+amb*.6+exp(-length(p-L)*.55)*2.2)*step(.35,h2.x)*.8;}
+  for(int k=0;k<3;k++){float z=1.2+float(k)*1.6;if(z>s)break;vec3 p=ro+rd*z;vec2 g=vec2(p.x,p.y+p.z*.7)*(3.6-float(k)*.6);g.y+=7.3*hash1(floor(g.x)+float(k)*5.);vec2 id=floor(g);vec2 h2=hash2(id+float(k)*31.);vec2 pq=hash2(id.yx*1.7+float(k)*13.+4.);vec2 f=g-id-vec2(.1+.8*pq.x,.38+.24*pq.y);float ln=min((2.2+3.3*pow(max(t-TW,0.),.75))/300.*(3.6-float(k)*.6),.30);f.y=max(abs(f.y)-ln,0.);float b=.30*exp(-dot(f,f)*(5200.-float(k)*900.));c+=b*vec3(.45,.65,.75)*(.25+amb*.6+exp(-length(p-L)*.55)*2.2)*step(.35,h2.x)*.8;}
  }
  // breakthrough: rush of aerated water
- float x=(t-TW);float bb=exp(-abs(x)*(x<0.?16.:3.0));vec2 uv=(gl_FragCoord.xy/R.y-vec2(.28,.5));
+ float x=(t-TW);float bb=exp(-abs(x)*(x<0.?22.:3.6));vec2 uv=(gl_FragCoord.xy/R.y-vec2(.28,.5));
  float bub=fbm(vec3(uv*vec2(7.,4.5)+vec2(0.,-t*7.),t*2.5),5);float cells=0.;for(int k=0;k<3;k++){vec2 g=uv*(11.+9.*float(k))+vec2(0.,-t*(9.+4.*float(k)));vec2 id=floor(g),h2=hash2(id+float(k)*9.);float r=length(g-id-.3-.4*h2)-.02-.10*h2.y*h2.y;cells+=smoothstep(.02,-.05,r)*.35;}
- c=mix(c,vec3(.32,.62,.70)*(.35+1.25*bub)+cells*.35*vec3(.8,1.,1.),sat(bb*1.5*smoothstep(.28,.62,bub+bb*.45)));
+ // torn sheets of foam racing upward over dark water, not a flat white-out
+ float sheet=smoothstep(.40,.66,bub+.10*bb),fine=fbm(vec3(uv*vec2(26.,9.)+vec2(0.,-t*17.),t*4.),4);
+ vec3 fo=mix(vec3(.010,.13,.17),vec3(.62,.86,.92),sheet*(.30+1.05*smoothstep(.30,.72,fine)))+cells*.30*vec3(.8,1.,1.);
+ c=mix(c,fo,sat(bb*1.35)*mix(.55*bb+.1,1.,sheet));
  fragColor=vec4(c,1);}

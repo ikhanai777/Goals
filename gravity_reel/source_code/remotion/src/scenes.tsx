@@ -16,6 +16,7 @@ export const Hook = () => {
 export const Physics = () => {
   const t = useT(), k = quint(2.2, 3.5, t), g = 9.81 * (1 + k);
   return <AbsoluteFill><Plate src="s2" /><Scrim top={520} bottom={820} a={0.62} />
+    <div style={{position: 'absolute', left: 190, top: 1150, width: 700, height: 340, opacity: ramp(t, 0.9, 1.3), background: 'radial-gradient(closest-side, rgba(2,5,14,.93) 0%, rgba(2,5,14,.86) 45%, rgba(2,5,14,0) 100%)'}} />
     <In at={0.15} style={{top: 205, ...CX}}><Label size={38}>Surface gravity</Label></In>
     <In at={0.2} style={{top: 252, ...CX}}><Num size={150} color={mix(k)} v={g.toFixed(2)} unit={<>m/s<sup style={{fontSize: '.62em', lineHeight: 0}}>2</sup></>} style={{transform: `scale(${1 + 0.09 * Math.exp(-Math.max(t - 3.5, 0) * 6) * (t > 3.5 ? 1 : 0)})`}} /></In>
     <In at={0.9} style={{top: 1222, ...CX}}><Eq size={78}><i>g</i> = <Frac n={<><i>G</i><span style={{color: mix(k)}}>{k > 0.5 ? '(2' : ''}<i>M</i>{k > 0.5 ? ')' : ''}</span></>} d={<><i>R</i><sup style={{fontSize: '.6em', lineHeight: 0}}>2</sup></>} /></Eq></In>
@@ -37,10 +38,10 @@ const Side: React.FC<{x0: number; g: number}> = ({x0, g}) => {
     <In at={0.45} out={3.15} style={{left: x0 + 48, width: 444, top: 408}}>
       {[['Mass', '70', 'kg', C.ice], ['Weight', Math.round(70 * 9.81 * (1 + k)).toLocaleString('en-US'), 'N', col]].map(([a, b, u, c]) => <div key={a} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '2px solid rgba(170,210,255,.28)', padding: '9px 0 10px'}}><Label size={33}>{a}</Label><Num size={52} v={b} unit={u} color={c} /></div>)}
     </In>
-    <In at={3.35} style={{left: x0, width: 540, top: 404, textAlign: 'center'}}><Num size={84} v={(best * 100).toFixed(0)} unit="cm" color={col} style={{opacity: ramp(t, T0, T0 + 0.1)}} /></In>
+    {t > T0 ? <div style={{position: 'absolute', left: x0 + 26, top: y(best) - 92, opacity: ramp(t, T0, T0 + 0.15)}}><Num size={80} v={(best * 100).toFixed(0)} unit="cm" color={col} /></div> : null}
     <Svg><g opacity={on} stroke="rgba(214,232,255,.8)" strokeWidth={3}>
       <line x1={rx} x2={rx} y1={y(0)} y2={y(0.6)} />{[0, 1, 2, 3, 4, 5, 6].map((i) => <line key={i} x1={rx - (i % 5 ? 12 : 24)} x2={rx} y1={y(i / 10)} y2={y(i / 10)} />)}</g>
-      {t > T0 ? <g><line x1={x0 + 120} x2={rx} y1={y(best)} y2={y(best)} stroke={col} strokeWidth={5} strokeDasharray={t >= apexT ? undefined : '14 10'} style={{filter: `drop-shadow(0 0 10px ${col})`}} /></g> : null}
+      {t > T0 ? <g><line x1={x0 + 26} x2={rx} y1={y(best)} y2={y(best)} stroke={col} strokeWidth={5} strokeDasharray={t >= apexT ? undefined : '14 10'} style={{filter: `drop-shadow(0 0 10px ${col})`}} /></g> : null}
       <Arrow x={x0 + 78} y={930} len={100 * (1 + k) * ramp(t, 0.5, 1)} color={col} w={14} o={ramp(t, 3.1, 3.4, 1, 0)} />
     </Svg></>;
 };
@@ -83,12 +84,12 @@ export const Atmosphere = () => {
   const t = useT(), k = quint(2.0, 4.3, t), H = 0.064 - 0.032 * k, c = cam([0.1 - 0.02 * t, 1.02 + 0.012 * t, 1.85], [0.02, 1.035, 0], 0.13, 3.5);
   const yAt = (x: number, r: number) => { let lo = 100, hi = 1500; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; c.impact(x, m) > r ? (lo = m) : (hi = m); } return lo; };
   const x = 700, y0 = yAt(x, 1), y1 = yAt(x, 1 + H), a = ramp(t, 1.0, 1.5), col = mix(k), km = 8.5 * (1 - k / 2);
-  return <AbsoluteFill><Plate src="s6" /><Scrim top={600} a={0.4} />
+  return <AbsoluteFill><Plate src="s6" /><Scrim top={600} bottom={900} a={0.5} />
     <In at={0.3} style={{top: 208, ...CX}}><Label size={38}>Atmospheric scale height</Label><Num size={140} color={col} v={`≈ ${k > 0.995 ? '4.25' : km.toFixed(1)}`} unit="km" style={{marginTop: 4}} /></In>
     <In at={0.9} style={{top: 420, ...CX}}><Eq size={66}><i>H</i> = <Frac n={<><i>k</i><sub style={{fontSize: '.6em', lineHeight: 0}}>B</sub><i>T</i></>} d={<><i>m</i><i style={{color: col, marginLeft: 6}}>g</i></>} /></Eq></In>
     <Svg><g opacity={a} stroke={col} strokeWidth={6} style={{filter: `drop-shadow(0 0 10px ${col})`}}><line x1={x} x2={x} y1={y0} y2={y1} /><line x1={x - 20} x2={x + 20} y1={y0} y2={y0} /><line x1={x - 20} x2={x + 20} y1={y1} y2={y1} /></g></Svg>
     <div style={{position: 'absolute', left: x + 34, top: (y0 + y1) / 2 - 44, opacity: a}}><Eq size={76} color="#fff">{k > 0.95 ? '½ ' : ''}<i>H</i></Eq></div>
-    <In at={1.5} style={{top: 590, ...CX}}><Label size={34}>Lines mark 1, 2 and 3 scale heights<br />Vertical scale exaggerated</Label></In></AbsoluteFill>;
+    <In at={3.5} style={{top: 590, ...CX}}><Label size={34}>Lines mark 1, 2 and 3 scale heights<br />Vertical scale exaggerated</Label></In></AbsoluteFill>;
 };
 
 export const Rocket = () => {
